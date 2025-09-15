@@ -1,0 +1,61 @@
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Abusive text filtering</title>
+    <link rel="stylesheet" href="style.css"> <!-- make sure CSS file is saved as style.css -->
+</head>
+<body>
+    <div class="maindiv">
+        <h1>Abusive text detection and filtering</h1>
+
+        <!-- Textarea for input -->
+        <textarea id="inputText" rows="5" placeholder="Type something..."></textarea>
+
+        <!-- Predict Button -->
+        <button id="btn">Purify</button>
+
+        <!-- Prediction Result -->
+        <p id="output"></p>
+
+    </div>
+
+    <script>
+        document.getElementById("btn").addEventListener("click", async () => {
+        const text = document.getElementById("inputText").value;
+        const output = document.getElementById("output");
+    
+        // Split the paragraph into sentences (simple split; for more accurate, use NLP library)
+        const sentences = text.match( /[^\.!\?,]+[\.!\?,]+/g ) || [text]; // Handles most cases
+    
+        let censoredSentences = [];
+    
+        for (const sentence of sentences) {
+            try {
+                const response = await fetch("http://10.100.71.42:5000/predict", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ text: sentence })
+                });
+                const data = await response.json();
+                // If prediction==1, treat as abusive/hateful
+                if (data.prediction == 1) {
+                    censoredSentences.push('[CENSORED]');
+                } else {
+                    censoredSentences.push(sentence.trim());
+                }
+            } catch (error) {
+                censoredSentences.push('[ERROR]');
+            }
+        }
+    
+        // Join censored sentences to form the final censored paragraph
+        output.innerText = censoredSentences.join(' ');
+    });
+    </script>
+</body>
+</html>
